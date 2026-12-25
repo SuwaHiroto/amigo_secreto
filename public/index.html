@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Secreto Familiar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-rose-50 via-amber-50 to-emerald-50 text-slate-800 flex flex-col">
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-lg bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-rose-100 p-6 sm:p-8">
+      <!-- Encabezado -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-rose-100 text-3xl mb-3 shadow-sm">
+          🎁
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Amigo Secreto Familiar
+        </h1>
+        <p id="subtituloAnio" class="text-sm text-slate-500 mt-1">
+          Cargando información del sorteo...
+        </p>
+      </div>
+
+      <!-- Acceso rápido si el dispositivo ya guardó un token -->
+      <div id="tokenGuardadoBox" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+        <p class="text-sm text-emerald-900 font-medium mb-2">
+          ✨ Encontramos tu enlace guardado en este dispositivo:
+        </p>
+        <a id="tokenGuardadoLink" href="#"
+           class="inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">
+          Ir directamente a mi Amigo Secreto →
+        </a>
+      </div>
+
+      <!-- Selector de nombre -->
+      <div class="space-y-4">
+        <div>
+          <label for="selectorNombre" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            1. Selecciona tu nombre
+          </label>
+          <select id="selectorNombre"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500">
+            <option value="">-- Elige tu nombre de la lista --</option>
+          </select>
+        </div>
+
+        <!-- Instrucciones dinámicas al elegir nombre -->
+        <div id="panelInstrucciones" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-950 space-y-2">
+          <p class="font-semibold text-base" id="saludoParticipante"></p>
+          <p id="textoInstruccion">
+            Para proteger el secreto del sorteo, cada persona tiene un <strong>enlace único privado</strong>.
+            Pídele al organizador que te envíe tu enlace por WhatsApp.
+          </p>
+        </div>
+
+        <!-- Ingresar token o enlace si ya lo tiene -->
+        <div class="pt-2 border-t border-slate-100">
+          <label for="inputToken" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            2. ¿Ya tienes tu código o enlace personal?
+          </label>
+          <form id="formToken" class="flex flex-col sm:flex-row gap-2">
+            <input id="inputToken" type="text" autocomplete="off"
+                   placeholder="Pega tu token o enlace aquí..."
+                   class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500" />
+            <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+              Abrir
+            </button>
+          </form>
+          <p id="errorToken" class="hidden text-xs text-rose-600 mt-1.5"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center py-4 text-xs text-slate-500">
+    ¿Eres el organizador?
+    <a href="/admin.html" class="font-semibold text-rose-600 hover:text-rose-700 underline">
+      Ingresar al Panel Admin
+    </a>
+  </footer>
+
+  <script>
+    const selectorNombre = document.getElementById('selectorNombre');
+    const subtituloAnio = document.getElementById('subtituloAnio');
+    const panelInstrucciones = document.getElementById('panelInstrucciones');
+    const saludoParticipante = document.getElementById('saludoParticipante');
+    const textoInstruccion = document.getElementById('textoInstruccion');
+    const formToken = document.getElementById('formToken');
+    const inputToken = document.getElementById('inputToken');
+    const errorToken = document.getElementById('errorToken');
+    const tokenGuardadoBox = document.getElementById('tokenGuardadoBox');
+    const tokenGuardadoLink = document.getElementById('tokenGuardadoLink');
+
+    let estadoPublico = { sorteo_realizado: false, participantes: [] };
+
+    function extraerToken(valor) {
+      const limpio = valor.trim();
+      if (!limpio) return '';
+      try {
+        if (limpio.includes('token=')) {
+          const url = new URL(limpio.startsWith('http') ? limpio : `http://local/${limpio}`);
+          return (url.searchParams.get('token') || '').trim();
+        }
+      } catch (_) {
+        const match = limpio.match(/token=([a-zA-Z0-9_-]+)/);
+        if (match) return match[1];
+      }
+      return limpio;
+    }
+
+    // Revisar si hay token en URL actual (redirigir automáticamente)
+    const paramsIniciales = new URLSearchParams(window.location.search);
+    const tokenEnUrl = paramsIniciales.get('token');
+    if (tokenEnUrl) {
+      window.location.replace(`/ver.html?token=${encodeURIComponent(tokenEnUrl.trim())}`);
+    }
+
+    // Revisar si el navegador ya guardó el token personal
+    const tokenGuardado = localStorage.getItem('amigo_secreto_ultimo_token');
+    if (tokenGuardado) {
+      tokenGuardadoBox.classList.remove('hidden');
+      tokenGuardadoLink.href = `/ver.html?token=${encodeURIComponent(tokenGuardado)}`;
+    }
+
+    async function cargarParticipantes() {
+      try {
+        const resp = await fetch('/api/participantes/publico');
+        const data = await resp.json();
+        estadoPublico = data;
+
+        subtituloAnio.textContent = data.sorteo_realizado
+          ? `Edición ${data.anio_actual} • ¡El sorteo ya está listo!`
+          : `Edición ${data.anio_actual} • Esperando a que el organizador ejecute el sorteo`;
+
+        // Agrupar por familia_id
+        const porFamilia = new Map();
+        for (const p of data.participantes) {
+          if (!porFamilia.has(p.familia_id)) porFamilia.set(p.familia_id, []);
+          porFamilia.get(p.familia_id).push(p);
+        }
+
+        const familiasOrdenadas = [...porFamilia.keys()].sort();
+        for (const familia of familiasOrdenadas) {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = familia;
+          const miembros = porFamilia.get(familia).sort((a, b) => a.nombre.localeCompare(b.nombre));
+          for (const m of miembros) {
+            const option = document.createElement('option');
+            option.value = m.id;
+            option.textContent = m.nombre;
+            option.dataset.nombre = m.nombre;
+            option.dataset.familia = m.familia_id;
+            optgroup.appendChild(option);
+          }
+          selectorNombre.appendChild(optgroup);
+        }
+      } catch (err) {
+        subtituloAnio.textContent = 'No se pudo conectar con el servidor local.';
+      }
+    }
+
+    selectorNombre.addEventListener('change', () => {
+      const seleccionada = selectorNombre.options[selectorNombre.selectedIndex];
+      if (!seleccionada || !seleccionada.value) {
+        panelInstrucciones.classList.add('hidden');
+        return;
+      }
+
+      const nombre = seleccionada.dataset.nombre;
+      const familia = seleccionada.dataset.familia;
+      saludoParticipante.textContent = `¡Hola, ${nombre}! (${familia})`;
+
+      if (estadoPublico.sorteo_realizado) {
+        textoInstruccion.innerHTML =
+          'El sorteo ya fue realizado. Revisa tu <strong>WhatsApp</strong> para abrir tu enlace privado único, ' +
+          'o pídele al organizador que te lo reenvíe. Si ya copiaste tu código, pégalo abajo.';
+      } else {
+        textoInstruccion.innerHTML =
+          'El organizador aún no ha ejecutado el sorteo. Cuando esté listo, recibirás tu enlace único privado por <strong>WhatsApp</strong>.';
+      }
+
+      panelInstrucciones.classList.remove('hidden');
+    });
+
+    formToken.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errorToken.classList.add('hidden');
+      const token = extraerToken(inputToken.value);
+      if (!token) {
+        errorToken.textContent = 'Por favor ingresa un token o enlace válido.';
+        errorToken.classList.remove('hidden');
+        return;
+      }
+      window.location.href = `/ver.html?token=${encodeURIComponent(token)}`;
+    });
+
+    cargarParticipantes();
+  </script>
+</body>
+</html>

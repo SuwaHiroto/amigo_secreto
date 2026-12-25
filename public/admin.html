@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — Amigo Secreto Familiar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <!-- PANTALLA DE LOGIN POR PIN -->
+  <div id="vistaLogin" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-slate-200 p-7">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 text-2xl mb-3">
+          🔐
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900">Panel de Administrador</h1>
+        <p class="text-xs text-slate-500 mt-1">Modo Admin Ciego • Protegido con PIN</p>
+      </div>
+      <form id="formLogin" class="space-y-4">
+        <div>
+          <label for="inputPin" class="block text-sm font-semibold text-slate-700 mb-1">
+            PIN de Administrador
+          </label>
+          <input id="inputPin" type="password" inputmode="numeric" required autocomplete="current-password"
+                 placeholder="Ingresa tu ADMIN_PIN"
+                 class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <p id="errorLogin" class="hidden text-xs text-rose-600 text-center font-medium"></p>
+        <button type="submit"
+                class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+          Ingresar
+        </button>
+      </form>
+      <div class="mt-5 text-center">
+        <a href="/index.html" class="text-xs text-slate-500 hover:underline">← Volver a vista participante</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL PRINCIPAL -->
+  <div id="vistaPanel" class="hidden max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+    <!-- Barra superior -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-extrabold text-slate-900">🎁 Amigo Secreto Familiar</h1>
+          <span id="badgeAnioActual" class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">
+            Año —
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+          <span>🔒 <strong>Admin Ciego activo:</strong> los emparejamientos están cifrados y nunca son visibles aquí.</span>
+          <span id="infoRed" class="font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded"></span>
+          <span id="badgeAlmacenamiento" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold"></span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/index.html"
+           class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+          Vista Participante
+        </a>
+        <button id="btnRefrescar" type="button"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer">
+          ↻ Actualizar
+        </button>
+        <button id="btnSalir" type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <!-- Notificación banner -->
+    <div id="alertaBanner" class="hidden rounded-2xl p-4 text-sm font-medium border"></div>
+
+    <!-- Tarjetas de resumen -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium">Participantes</p>
+        <p id="statTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        <p id="statFamilias" class="text-xs text-slate-400 mt-0.5">0 familias</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium">Estado del Sorteo</p>
+        <p id="statEstadoSorteo" class="text-lg font-extrabold text-slate-900 mt-1">Sin ejecutar</p>
+        <p id="statFechaSorteo" class="text-xs text-slate-400 mt-0.5">—</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium">Enviados / Vistos</p>
+        <p id="statVistos" class="text-2xl font-extrabold text-emerald-600 mt-1">0 / 0</p>
+        <p id="statPendientes" class="text-xs text-amber-600 mt-0.5">0 pendientes</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 font-medium">Historial Protegido</p>
+        <p id="statHistorial" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+        <p class="text-xs text-slate-400 mt-0.5">pares del año anterior</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN WHATSAPP AUTOMÁTICO (ENVÍO DIRECTO DEL NOMBRE) -->
+    <section class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base font-extrabold text-slate-900">💬 Envío Automático por WhatsApp (Nombre Directo)</h2>
+            <span id="waBadgeEstado" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+              Desconectado
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Envía directamente el nombre del Amigo Secreto sin enlaces (ideal para personas mayores) con pausa humana de 5–9 s entre mensajes.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnWaConectar" type="button"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            📱 Conectar WhatsApp (QR)
+          </button>
+          <button id="btnWaDesconectar" type="button"
+                  class="hidden px-4 py-2 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold transition cursor-pointer">
+            Desconectar sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- Error de conexión WhatsApp -->
+      <div id="waErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3"></div>
+
+      <!-- Contenedor QR -->
+      <div id="waQrBox" class="hidden flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+        <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-xs shrink-0">
+          <img id="waQrImg" src="" alt="Código QR de WhatsApp" class="w-52 h-52 object-contain" />
+        </div>
+        <div class="text-xs text-slate-600 space-y-2">
+          <p class="font-bold text-sm text-slate-900">Escanea este código desde tu WhatsApp:</p>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>Abre WhatsApp en tu celular (o en un número secundario).</li>
+            <li>Toca <strong>Menú (⋮)</strong> o <strong>Configuración</strong> → <strong>Dispositivos vinculados</strong>.</li>
+            <li>Toca <strong>Vincular un dispositivo</strong> y apunta al código QR.</li>
+          </ol>
+          <p class="text-[11px] text-slate-400">
+            El QR se actualiza automáticamente si caduca.
+          </p>
+        </div>
+      </div>
+
+      <!-- Panel de envío cuando WhatsApp está conectado -->
+      <div id="waPanelConectado" class="hidden space-y-4 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-emerald-950">
+          <div>
+            ✅ Conectado como <strong id="waInfoUsuario"></strong>.
+            <span class="text-emerald-800">Si tu número está en la lista de participantes, recibirás tu propio Amigo Secreto sin auto-borrarse.</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Plantilla editable -->
+          <div>
+            <label for="waPlantilla" class="block text-xs font-semibold text-slate-700 mb-1">
+              Mensaje a enviar (el servidor reemplaza <code>{amigo_secreto}</code> en privado)
+            </label>
+            <textarea id="waPlantilla" rows="5"
+                      class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <p class="text-[11px] text-slate-400 mt-1">
+              Variables: <code>{nombre}</code>, <code>{familia}</code>, <code>{anio}</code>, <code>{amigo_secreto}</code>, <code>{familia_amigo}</code>, <code>{enlace}</code>.
+            </p>
+          </div>
+
+          <!-- Opciones de envío y botón principal -->
+          <div class="flex flex-col justify-between space-y-3 bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="space-y-2.5">
+              <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input id="waCheckAutoBorrar" type="checkbox" checked class="mt-0.5 rounded text-emerald-600" />
+                <span>
+                  <strong>Auto-borrar de mi chat tras enviar (Modo Admin Ciego)</strong><br />
+                  <span class="text-slate-500">Borra el mensaje "solo para ti" a los pocos segundos (al familiar le queda intacto). Evita abrir WhatsApp durante el envío.</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input id="waCheckSoloPendientes" type="checkbox" checked class="mt-0.5 rounded text-emerald-600" />
+                <span>
+                  <strong>Enviar solo a pendientes o con error</strong><br />
+                  <span class="text-slate-500">Evita reenviar duplicados a quienes ya recibieron su mensaje.</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+              <button id="btnWaEnviarTodos" type="button"
+                      class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                📤 Enviar Amigo Secreto a todos
+              </button>
+              <button id="btnWaCancelarEnvio" type="button"
+                      class="hidden py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer">
+                Detener
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de progreso en vivo -->
+        <div id="waProgresoBox" class="hidden rounded-xl bg-indigo-50 border border-indigo-200 p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-950">
+            <span id="waProgresoTexto">Enviando mensajes...</span>
+            <span id="waProgresoConteo">0 / 0</span>
+          </div>
+          <div class="w-full h-2.5 bg-indigo-200 rounded-full overflow-hidden">
+            <div id="waProgresoBarra" class="h-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-indigo-800">
+            🤫 Mantén cerrado WhatsApp en tu celular mientras finaliza el envío automático.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN RECORDATORIOS PROGRAMADOS (CADA 15 DÍAS) -->
+    <section class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base font-extrabold text-slate-900">⏰ Recordatorios Automáticos por WhatsApp</h2>
+            <span id="recBadgeEstado" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+              Inactivo
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Envía recordatorios periódicos (ej. cada 15 días) hasta la fecha del intercambio manteniendo WhatsApp conectado (ideal con Render + UptimeRobot + Firestore).
+          </p>
+        </div>
+        <button id="btnRecEnviarAhora" type="button"
+                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition cursor-pointer">
+          🔔 Enviar recordatorio ahora
+        </button>
+      </div>
+
+      <div id="recAlertaWhatsApp" class="hidden rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3">
+        ⚠️ Hay un recordatorio programado listo para salir, pero WhatsApp está desconectado. Conecta WhatsApp arriba para enviarlo.
+      </div>
+
+      <form id="formRecordatorios" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="space-y-3 bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <label class="flex items-center gap-2.5 text-sm font-bold text-slate-800 cursor-pointer">
+            <input id="recActivo" type="checkbox" class="rounded text-indigo-600 w-4 h-4" />
+            <span>Activar recordatorios automáticos</span>
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="recFechaIntercambio" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Fecha intercambio
+              </label>
+              <input id="recFechaIntercambio" type="date"
+                     class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="recFrecuenciaDias" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Cada (días)
+              </label>
+              <input id="recFrecuenciaDias" type="number" min="1" max="365" value="15"
+                     class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="recHoraEnvio" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Hora envío
+              </label>
+              <input id="recHoraEnvio" type="time" value="10:00"
+                     class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+            <input id="recAutoBorrar" type="checkbox" checked class="mt-0.5 rounded text-indigo-600" />
+            <span>Auto-borrar recordatorios de mi chat (Modo Admin Ciego)</span>
+          </label>
+
+          <div class="text-xs text-slate-600 space-y-1 pt-1 border-t border-slate-200">
+            <div><strong>Próximo envío:</strong> <span id="recProximoTexto" class="font-mono text-indigo-700">—</span></div>
+            <div><strong>Último envío:</strong> <span id="recUltimoTexto" class="font-mono text-slate-500">Nunca</span></div>
+          </div>
+
+          <button type="submit"
+                  class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+            💾 Guardar programación
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="recPlantilla" class="block text-xs font-semibold text-slate-700 mb-1">
+              Plantilla del recordatorio
+            </label>
+            <textarea id="recPlantilla" rows="5"
+                      class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <p class="text-[11px] text-slate-400 mt-1">
+              Variables: <code>{nombre}</code>, <code>{anio}</code>, <code>{dias_restantes}</code>, <code>{dias_restantes_texto}</code>, <code>{fecha_intercambio}</code>, <code>{amigo_secreto}</code>, <code>{familia_amigo}</code>.
+            </p>
+          </div>
+          <div id="recHistorialBox" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] font-bold text-slate-600 mb-1.5">Últimos recordatorios enviados:</p>
+            <ul id="recHistorialLista" class="text-[11px] text-slate-500 space-y-1"></ul>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Acciones principales (Sorteo y Participantes) -->
+    <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAbrirModalSorteo" type="button"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+          🎲 Ejecutar Sorteo del Año Actual
+        </button>
+        <button id="btnNuevoParticipante" type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition cursor-pointer">
+          + Agregar Participante
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="inputBuscar" type="text" placeholder="Buscar nombre..."
+               class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        <select id="filtroFamilia"
+                class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+          <option value="">Todas las familias</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Tabla de estado -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-4 font-semibold">Nombre</th>
+              <th class="py-3.5 px-4 font-semibold">Familia</th>
+              <th class="py-3.5 px-4 font-semibold">Teléfono</th>
+              <th class="py-3.5 px-4 font-semibold">Estado</th>
+              <th class="py-3.5 px-4 font-semibold text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaParticipantes" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+      <div id="tablaVacia" class="hidden py-10 text-center text-sm text-slate-500">
+        No hay participantes que coincidan con el filtro.
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR PARTICIPANTE -->
+  <div id="modalParticipante" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+      <h2 id="tituloModalParticipante" class="text-lg font-extrabold text-slate-900 mb-4">
+        Agregar Participante
+      </h2>
+      <form id="formParticipante" class="space-y-3.5">
+        <input type="hidden" id="campoId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+          <input id="campoNombre" type="text" required placeholder="Ej: María Gómez"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Familia (familia_id) *</label>
+          <input id="campoFamilia" type="text" required list="listaFamilias" placeholder="Ej: Familia A"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <datalist id="listaFamilias"></datalist>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Teléfono con código de país (para WhatsApp) *
+          </label>
+          <input id="campoTelefono" type="tel" required placeholder="Ej: 573001234567"
+                 class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Solo dígitos con indicativo de país (ej. 51 Perú, 57 Colombia, 52 México).</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="btnCancelarParticipante"
+                  class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit"
+                  class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR SORTEO -->
+  <div id="modalSorteo" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">🎲 Ejecutar Sorteo</h2>
+      <p id="textoConfirmarSorteo" class="text-sm text-slate-600"></p>
+
+      <div>
+        <label for="campoAnioSorteo" class="block text-xs font-semibold text-slate-700 mb-1">
+          Año del sorteo
+        </label>
+        <input id="campoAnioSorteo" type="number" min="2020" max="2100"
+               class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <label id="bloqueGuardarHistorial" class="hidden flex items-start gap-2.5 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 cursor-pointer">
+        <input id="checkGuardarHistorial" type="checkbox" checked class="mt-0.5 rounded text-indigo-600" />
+        <span>
+          <strong>Guardar el sorteo actual como historial del año anterior</strong>
+          (evitará repetir cualquier par A → B en el nuevo sorteo).
+        </span>
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelarSorteo"
+                class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmarSorteo"
+                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">
+          Confirmar y Sortear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_KEY = 'amigo_secreto_admin_pin';
+    let adminPin = sessionStorage.getItem(PIN_KEY) || '';
+    let estadoActual = null;
+    let waEstadoActual = null;
+    let waPlantillaInicializada = false;
+    let waPollingTimer = null;
+    let envioPrevioEnProgreso = false;
+
+    // Elementos DOM
+    const vistaLogin = document.getElementById('vistaLogin');
+    const vistaPanel = document.getElementById('vistaPanel');
+    const formLogin = document.getElementById('formLogin');
+    const inputPin = document.getElementById('inputPin');
+    const errorLogin = document.getElementById('errorLogin');
+    const alertaBanner = document.getElementById('alertaBanner');
+
+    const badgeAnioActual = document.getElementById('badgeAnioActual');
+    const infoRed = document.getElementById('infoRed');
+    const badgeAlmacenamiento = document.getElementById('badgeAlmacenamiento');
+    const statTotal = document.getElementById('statTotal');
+    const statFamilias = document.getElementById('statFamilias');
+    const statEstadoSorteo = document.getElementById('statEstadoSorteo');
+    const statFechaSorteo = document.getElementById('statFechaSorteo');
+    const statVistos = document.getElementById('statVistos');
+    const statPendientes = document.getElementById('statPendientes');
+    const statHistorial = document.getElementById('statHistorial');
+
+    // Elementos WhatsApp
+    const waBadgeEstado = document.getElementById('waBadgeEstado');
+    const btnWaConectar = document.getElementById('btnWaConectar');
+    const btnWaDesconectar = document.getElementById('btnWaDesconectar');
+    const waErrorBox = document.getElementById('waErrorBox');
+    const waQrBox = document.getElementById('waQrBox');
+    const waQrImg = document.getElementById('waQrImg');
+    const waPanelConectado = document.getElementById('waPanelConectado');
+    const waInfoUsuario = document.getElementById('waInfoUsuario');
+    const waPlantilla = document.getElementById('waPlantilla');
+    const waCheckAutoBorrar = document.getElementById('waCheckAutoBorrar');
+    const waCheckSoloPendientes = document.getElementById('waCheckSoloPendientes');
+    const btnWaEnviarTodos = document.getElementById('btnWaEnviarTodos');
+    const btnWaCancelarEnvio = document.getElementById('btnWaCancelarEnvio');
+    const waProgresoBox = document.getElementById('waProgresoBox');
+    const waProgresoTexto = document.getElementById('waProgresoTexto');
+    const waProgresoConteo = document.getElementById('waProgresoConteo');
+    const waProgresoBarra = document.getElementById('waProgresoBarra');
+
+    // Elementos Recordatorios
+    const recBadgeEstado = document.getElementById('recBadgeEstado');
+    const btnRecEnviarAhora = document.getElementById('btnRecEnviarAhora');
+    const recAlertaWhatsApp = document.getElementById('recAlertaWhatsApp');
+    const formRecordatorios = document.getElementById('formRecordatorios');
+    const recActivo = document.getElementById('recActivo');
+    const recFechaIntercambio = document.getElementById('recFechaIntercambio');
+    const recFrecuenciaDias = document.getElementById('recFrecuenciaDias');
+    const recHoraEnvio = document.getElementById('recHoraEnvio');
+    const recAutoBorrar = document.getElementById('recAutoBorrar');
+    const recProximoTexto = document.getElementById('recProximoTexto');
+    const recUltimoTexto = document.getElementById('recUltimoTexto');
+    const recPlantilla = document.getElementById('recPlantilla');
+    const recHistorialBox = document.getElementById('recHistorialBox');
+    const recHistorialLista = document.getElementById('recHistorialLista');
+    let recFormInicializado = false;
+
+    // Elementos tabla y modales
+    const tablaParticipantes = document.getElementById('tablaParticipantes');
+    const tablaVacia = document.getElementById('tablaVacia');
+    const inputBuscar = document.getElementById('inputBuscar');
+    const filtroFamilia = document.getElementById('filtroFamilia');
+    const listaFamilias = document.getElementById('listaFamilias');
+
+    const modalParticipante = document.getElementById('modalParticipante');
+    const tituloModalParticipante = document.getElementById('tituloModalParticipante');
+    const formParticipante = document.getElementById('formParticipante');
+    const campoId = document.getElementById('campoId');
+    const campoNombre = document.getElementById('campoNombre');
+    const campoFamilia = document.getElementById('campoFamilia');
+    const campoTelefono = document.getElementById('campoTelefono');
+
+    const modalSorteo = document.getElementById('modalSorteo');
+    const textoConfirmarSorteo = document.getElementById('textoConfirmarSorteo');
+    const campoAnioSorteo = document.getElementById('campoAnioSorteo');
+    const bloqueGuardarHistorial = document.getElementById('bloqueGuardarHistorial');
+    const checkGuardarHistorial = document.getElementById('checkGuardarHistorial');
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function mostrarAlerta(mensaje, tipo = 'ok') {
+      alertaBanner.textContent = mensaje;
+      alertaBanner.className = 'rounded-2xl p-4 text-sm font-medium border ' + (
+        tipo === 'error'
+          ? 'bg-rose-50 border-rose-200 text-rose-800'
+          : tipo === 'warn'
+            ? 'bg-amber-50 border-amber-200 text-amber-900'
+            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      );
+      alertaBanner.classList.remove('hidden');
+      clearTimeout(mostrarAlerta._t);
+      mostrarAlerta._t = setTimeout(() => alertaBanner.classList.add('hidden'), 7000);
+    }
+
+    async function apiAdmin(url, opciones = {}) {
+      const resp = await fetch(url, {
+        ...opciones,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': adminPin,
+          ...(opciones.headers || {})
+        }
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (resp.status === 401) {
+        cerrarSesion();
+        throw new Error('Sesión expirada o PIN inválido.');
+      }
+      if (!resp.ok) {
+        throw new Error(data.error || 'Error en la operación.');
+      }
+      return data;
+    }
+
+    function detenerPollingWhatsApp() {
+      if (waPollingTimer) {
+        clearInterval(waPollingTimer);
+        waPollingTimer = null;
+      }
+    }
+
+    function asegurarPollingWhatsApp(activo) {
+      if (activo && !waPollingTimer) {
+        waPollingTimer = setInterval(async () => {
+          await cargarEstadoWhatsApp(true);
+        }, 2000);
+      } else if (!activo && waPollingTimer) {
+        detenerPollingWhatsApp();
+      }
+    }
+
+    function cerrarSesion() {
+      detenerPollingWhatsApp();
+      adminPin = '';
+      sessionStorage.removeItem(PIN_KEY);
+      vistaPanel.classList.add('hidden');
+      vistaLogin.classList.remove('hidden');
+      inputPin.value = '';
+    }
+
+    async function cargarTodo() {
+      await Promise.all([cargarEstado(), cargarEstadoWhatsApp(false)]);
+    }
+
+    async function cargarEstado() {
+      try {
+        const data = await apiAdmin('/api/admin/estado');
+        estadoActual = data;
+        renderizarEstado();
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    }
+
+    async function cargarEstadoWhatsApp(desdePolling = false) {
+      try {
+        const prevEstado = waEstadoActual?.estado;
+        const prevProcesados = waEstadoActual?.envio?.procesados || 0;
+        const data = await apiAdmin('/api/admin/whatsapp/estado');
+        waEstadoActual = data;
+
+        if (!waPlantillaInicializada && data.plantilla_defecto) {
+          waPlantilla.value = data.plantilla_defecto;
+          waPlantillaInicializada = true;
+        }
+
+        renderizarWhatsApp();
+
+        const cambioConexion = prevEstado && prevEstado !== data.estado;
+        const progresoAvanzo = (data.envio?.procesados || 0) !== prevProcesados;
+        const terminoEnvio = envioPrevioEnProgreso && !data.envio?.en_progreso;
+        envioPrevioEnProgreso = Boolean(data.envio?.en_progreso);
+
+        if (cambioConexion || progresoAvanzo || terminoEnvio) {
+          await cargarEstado();
+        }
+
+        if (terminoEnvio) {
+          const ex = data.envio.exitosos || 0;
+          const fa = data.envio.fallidos || 0;
+          mostrarAlerta(
+            fa === 0
+              ? `✅ Envío finalizado: ${ex} mensaje(s) enviados por WhatsApp.`
+              : `Envío finalizado: ${ex} exitosos y ${fa} con error (revisa la tabla para corregir y reenviar).`,
+            fa === 0 ? 'ok' : 'warn'
+          );
+        }
+
+        const necesitaPolling =
+          data.estado === 'conectando' ||
+          data.estado === 'qr' ||
+          Boolean(data.envio?.en_progreso);
+
+        asegurarPollingWhatsApp(necesitaPolling);
+      } catch (err) {
+        if (!desdePolling) {
+          mostrarAlerta(err.message, 'error');
+        }
+      }
+    }
+
+    function renderizarWhatsApp() {
+      if (!waEstadoActual) return;
+      const w = waEstadoActual;
+
+      // Badge de estado
+      if (w.estado === 'conectado') {
+        waBadgeEstado.textContent = `● Conectado (+${w.numero_conectado || ''})`;
+        waBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+      } else if (w.estado === 'qr') {
+        waBadgeEstado.textContent = 'Escanea el código QR';
+        waBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700';
+      } else if (w.estado === 'conectando') {
+        waBadgeEstado.textContent = 'Conectando...';
+        waBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      } else {
+        waBadgeEstado.textContent = 'Desconectado';
+        waBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+      }
+
+      // Botones conectar / desconectar
+      if (w.estado === 'desconectado') {
+        btnWaConectar.classList.remove('hidden');
+        btnWaConectar.disabled = false;
+        btnWaConectar.textContent = '📱 Conectar WhatsApp (QR)';
+        btnWaDesconectar.classList.add('hidden');
+      } else {
+        btnWaConectar.classList.add('hidden');
+        btnWaDesconectar.classList.remove('hidden');
+      }
+
+      // Error
+      if (w.ultimo_error) {
+        waErrorBox.textContent = w.ultimo_error;
+        waErrorBox.classList.remove('hidden');
+      } else {
+        waErrorBox.classList.add('hidden');
+      }
+
+      // QR
+      if (w.estado === 'qr' && w.qr_data_url) {
+        waQrImg.src = w.qr_data_url;
+        waQrBox.classList.remove('hidden');
+      } else {
+        waQrBox.classList.add('hidden');
+      }
+
+      // Panel conectado
+      if (w.estado === 'conectado') {
+        waPanelConectado.classList.remove('hidden');
+        waInfoUsuario.textContent = w.nombre_conectado
+          ? `${w.nombre_conectado} (+${w.numero_conectado})`
+          : `+${w.numero_conectado}`;
+
+        const haySorteo = Boolean(estadoActual && estadoActual.sorteo_realizado);
+        const enProgreso = Boolean(w.envio && w.envio.en_progreso);
+        btnWaEnviarTodos.disabled = !haySorteo || enProgreso;
+        btnWaEnviarTodos.textContent = enProgreso
+          ? 'Enviando mensajes...'
+          : '📤 Enviar Amigo Secreto a todos';
+
+        if (enProgreso) {
+          btnWaCancelarEnvio.classList.remove('hidden');
+          waProgresoBox.classList.remove('hidden');
+          const total = w.envio.total || 1;
+          const proc = w.envio.procesados || 0;
+          const pct = Math.min(100, Math.round((proc / total) * 100));
+          waProgresoTexto.textContent = w.envio.participante_actual
+            ? `Enviando a ${w.envio.participante_actual}...`
+            : 'Preparando envío...';
+          waProgresoConteo.textContent = `${proc} / ${total} (${w.envio.exitosos} ok, ${w.envio.fallidos} error)`;
+          waProgresoBarra.style.width = `${pct}%`;
+        } else {
+          btnWaCancelarEnvio.classList.add('hidden');
+          waProgresoBox.classList.add('hidden');
+        }
+      } else {
+        waPanelConectado.classList.add('hidden');
+      }
+    }
+
+    function renderizarEstado() {
+      if (!estadoActual) return;
+      const d = estadoActual;
+
+      badgeAnioActual.textContent = `Año ${d.anio_actual}`;
+      infoRed.textContent = d.base_url || `http://${d.ip_local}:${d.puerto}`;
+      badgeAlmacenamiento.textContent = d.almacenamiento === 'firestore' ? '☁️ Firestore' : '💾 JSON Local';
+      statTotal.textContent = d.participantes.length;
+      statFamilias.textContent = `${d.familias.length} familias`;
+
+      statEstadoSorteo.textContent = d.sorteo_realizado ? 'Realizado ✅' : 'Pendiente';
+      statFechaSorteo.textContent = d.fecha_sorteo
+        ? new Date(d.fecha_sorteo).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+        : 'Aún no ejecutado';
+
+      const enviadosOVistos = d.participantes.filter((p) =>
+        ['Enviado', 'Recibido', 'Visto'].includes(p.estado)
+      ).length;
+      const vistos = d.participantes.filter((p) => p.estado === 'Visto').length;
+      const pendientes = d.participantes.filter((p) =>
+        ['Pendiente', 'Error envío'].includes(p.estado)
+      ).length;
+
+      statVistos.textContent = `${enviadosOVistos} / ${d.participantes.length}`;
+      statPendientes.textContent = `${vistos} vistos • ${pendientes} pendientes`;
+      statHistorial.textContent = d.historial_anterior_count;
+
+      // Actualizar filtro de familias y datalist
+      const valorFiltro = filtroFamilia.value;
+      filtroFamilia.innerHTML = '<option value="">Todas las familias</option>';
+      listaFamilias.innerHTML = '';
+      for (const fam of d.familias) {
+        const opt = document.createElement('option');
+        opt.value = fam;
+        opt.textContent = fam;
+        filtroFamilia.appendChild(opt);
+
+        const dlOpt = document.createElement('option');
+        dlOpt.value = fam;
+        listaFamilias.appendChild(dlOpt);
+      }
+      if (d.familias.includes(valorFiltro)) {
+        filtroFamilia.value = valorFiltro;
+      }
+
+      renderizarWhatsApp();
+      renderizarRecordatorios();
+      renderizarTabla();
+    }
+
+    function renderizarRecordatorios() {
+      if (!estadoActual || !estadoActual.recordatorios) return;
+      const r = estadoActual.recordatorios;
+      const waConectado = waEstadoActual && waEstadoActual.estado === 'conectado';
+      const enProgreso = Boolean(waEstadoActual?.envio?.en_progreso);
+
+      if (r.estado_pendiente === 'esperando_whatsapp') {
+        recBadgeEstado.textContent = '⚠ Esperando WhatsApp';
+        recBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        recAlertaWhatsApp.classList.remove('hidden');
+      } else if (r.activo) {
+        recBadgeEstado.textContent = `● Activo (cada ${r.frecuencia_dias} días)`;
+        recBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700';
+        recAlertaWhatsApp.classList.add('hidden');
+      } else {
+        recBadgeEstado.textContent = 'Inactivo';
+        recBadgeEstado.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
+        recAlertaWhatsApp.classList.add('hidden');
+      }
+
+      if (!recFormInicializado) {
+        recActivo.checked = Boolean(r.activo);
+        recFechaIntercambio.value = r.fecha_intercambio || '';
+        recFrecuenciaDias.value = r.frecuencia_dias || 15;
+        recHoraEnvio.value = r.hora_envio || '10:00';
+        recAutoBorrar.checked = r.auto_borrar !== false;
+        recPlantilla.value = r.plantilla || '';
+        recFormInicializado = true;
+      }
+
+      recProximoTexto.textContent = r.proximo_envio
+        ? new Date(r.proximo_envio).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Sin programar';
+      recUltimoTexto.textContent = r.ultimo_envio
+        ? new Date(r.ultimo_envio).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Nunca';
+
+      btnRecEnviarAhora.disabled = !estadoActual.sorteo_realizado || !waConectado || enProgreso;
+
+      if (Array.isArray(r.historial) && r.historial.length > 0) {
+        recHistorialBox.classList.remove('hidden');
+        recHistorialLista.innerHTML = r.historial
+          .slice(0, 5)
+          .map((h) => {
+            const fecha = new Date(h.fecha).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+            return `<li>• ${escapeHtml(fecha)} (${escapeHtml(h.modo)}): <strong>${h.exitosos}</strong> enviados, ${h.fallidos} errores</li>`;
+          })
+          .join('');
+      } else {
+        recHistorialBox.classList.add('hidden');
+      }
+    }
+
+    function construirUrlWhatsAppManual(participante) {
+      const mensaje =
+        `¡Hola ${participante.nombre}! 🎁\n` +
+        `Ya se realizó el sorteo de *Amigo Secreto Familiar ${estadoActual.anio_actual}*.\n\n` +
+        `Abre tu enlace privado (solo para ti) para descubrir a quién le regalas:\n` +
+        `${participante.enlace_personal}\n\n` +
+        `🤫 ¡Guarda el secreto!`;
+      return `https://wa.me/${encodeURIComponent(participante.telefono)}?text=${encodeURIComponent(mensaje)}`;
+    }
+
+    function renderizarTabla() {
+      if (!estadoActual) return;
+      const textoBusqueda = inputBuscar.value.trim().toLowerCase();
+      const familiaSel = filtroFamilia.value;
+      const waConectado = waEstadoActual && waEstadoActual.estado === 'conectado';
+      const envioEnProgreso = Boolean(waEstadoActual?.envio?.en_progreso);
+
+      const filtrados = estadoActual.participantes.filter((p) => {
+        if (familiaSel && p.familia_id !== familiaSel) return false;
+        if (textoBusqueda && !p.nombre.toLowerCase().includes(textoBusqueda)) return false;
+        return true;
+      });
+
+      tablaParticipantes.innerHTML = '';
+      if (filtrados.length === 0) {
+        tablaVacia.classList.remove('hidden');
+        return;
+      }
+      tablaVacia.classList.add('hidden');
+
+      for (const p of filtrados) {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+
+        let badgeEstado = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Sin sorteo</span>';
+        if (p.estado === 'Visto') {
+          const fechaTxt = p.fecha_visto
+            ? new Date(p.fecha_visto).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+            : '';
+          badgeEstado = `<span title="Visto el ${escapeHtml(fechaTxt)}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓✓ Visto</span>`;
+        } else if (p.estado === 'Recibido') {
+          badgeEstado = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">✓✓ Recibido</span>';
+        } else if (p.estado === 'Enviado') {
+          const sufijo = p.wa_autoborrado ? ' 🔒' : '';
+          badgeEstado = `<span title="${p.wa_autoborrado ? 'Enviado y borrado de tu chat' : 'Enviado por WhatsApp'}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">✓ Enviado${sufijo}</span>`;
+        } else if (p.estado === 'Error envío') {
+          badgeEstado = `<span title="${escapeHtml(p.wa_error || 'Error de envío')}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">⚠ Error</span>`;
+        } else if (p.estado === 'Pendiente') {
+          badgeEstado = '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">⏳ Pendiente</span>';
+        }
+
+        const badgeOrganizador = p.es_organizador_wa
+          ? '<span class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">Tú</span>'
+          : '';
+
+        let accionesEnvio = '<span class="text-xs text-slate-400 italic mr-1">Ejecuta sorteo</span>';
+        if (p.enlace_personal) {
+          const btnAuto = waConectado
+            ? `<button type="button" data-accion="enviar_wa_uno" data-id="${escapeHtml(p.id)}"
+                       ${envioEnProgreso ? 'disabled' : ''}
+                       class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer">
+                 ${['Enviado', 'Recibido', 'Visto'].includes(p.estado) ? 'Reenviar WA' : 'Enviar WA'}
+               </button>`
+            : `<a href="${construirUrlWhatsAppManual(p)}" target="_blank" rel="noopener noreferrer"
+                  title="Enviar enlace manualmente por WhatsApp"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                 WhatsApp
+               </a>`;
+
+          const btnVerPropio = p.es_organizador_wa
+            ? `<a href="${escapeHtml(p.enlace_personal)}" target="_blank" rel="noopener noreferrer"
+                  title="Abrir tu propio sobre en la web"
+                  class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+                 🎁 Ver mío
+               </a>`
+            : '';
+
+          accionesEnvio = `
+            ${btnAuto}
+            ${btnVerPropio}
+            <button type="button" data-accion="copiar" data-enlace="${escapeHtml(p.enlace_personal)}"
+                    title="Copiar enlace personal de respaldo"
+                    class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+              📋
+            </button>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-slate-900">
+            ${escapeHtml(p.nombre)}${badgeOrganizador}
+            ${p.wa_error ? `<div class="text-[11px] font-normal text-rose-600 mt-0.5">${escapeHtml(p.wa_error)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(p.familia_id)}</span>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-500">
+            <div class="font-mono">+${escapeHtml(p.telefono)}</div>
+          </td>
+          <td class="py-3 px-4">${badgeEstado}</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+              ${accionesEnvio}
+              <button type="button" data-accion="editar" data-id="${escapeHtml(p.id)}"
+                      class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+                Editar
+              </button>
+              <button type="button" data-accion="eliminar" data-id="${escapeHtml(p.id)}"
+                      class="px-2.5 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-medium text-rose-600 cursor-pointer">
+                Eliminar
+              </button>
+            </div>
+          </td>
+        `;
+        tablaParticipantes.appendChild(tr);
+      }
+    }
+
+    // Eventos WhatsApp
+    btnWaConectar.addEventListener('click', async () => {
+      btnWaConectar.disabled = true;
+      btnWaConectar.textContent = 'Generando QR...';
+      try {
+        waEstadoActual = await apiAdmin('/api/admin/whatsapp/conectar', { method: 'POST' });
+        renderizarWhatsApp();
+        asegurarPollingWhatsApp(true);
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+        btnWaConectar.disabled = false;
+        btnWaConectar.textContent = '📱 Conectar WhatsApp (QR)';
+      }
+    });
+
+    btnWaDesconectar.addEventListener('click', async () => {
+      if (!confirm('¿Desconectar y cerrar la sesión de WhatsApp en este servidor?')) return;
+      try {
+        waEstadoActual = await apiAdmin('/api/admin/whatsapp/desconectar', { method: 'POST' });
+        detenerPollingWhatsApp();
+        renderizarWhatsApp();
+        await cargarEstado();
+        mostrarAlerta('Sesión de WhatsApp cerrada correctamente.', 'ok');
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    btnWaEnviarTodos.addEventListener('click', async () => {
+      const soloPendientes = waCheckSoloPendientes.checked;
+      const autoBorrar = waCheckAutoBorrar.checked;
+      const aviso =
+        `Se enviará el nombre del Amigo Secreto directamente por WhatsApp ` +
+        `(${soloPendientes ? 'solo a pendientes/con error' : 'a TODOS los participantes'}).\n\n` +
+        (autoBorrar
+          ? '🔒 Auto-borrado activado: cierra WhatsApp en tu celular durante el envío (~2 min) para mantener el secreto.'
+          : '⚠️ Auto-borrado desactivado: los mensajes quedarán visibles en tus chats.');
+
+      if (!confirm(aviso)) return;
+
+      try {
+        const res = await apiAdmin('/api/admin/whatsapp/enviar', {
+          method: 'POST',
+          body: JSON.stringify({
+            plantilla: waPlantilla.value,
+            auto_borrar: autoBorrar,
+            solo_pendientes: soloPendientes
+          })
+        });
+        envioPrevioEnProgreso = true;
+        mostrarAlerta(res.mensaje, 'ok');
+        await cargarEstadoWhatsApp(false);
+        asegurarPollingWhatsApp(true);
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    btnWaCancelarEnvio.addEventListener('click', async () => {
+      try {
+        await apiAdmin('/api/admin/whatsapp/cancelar', { method: 'POST' });
+        mostrarAlerta('Deteniendo envío tras completar el mensaje actual...', 'warn');
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    // Eventos Recordatorios
+    formRecordatorios.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await apiAdmin('/api/admin/recordatorios', {
+          method: 'PUT',
+          body: JSON.stringify({
+            activo: recActivo.checked,
+            fecha_intercambio: recFechaIntercambio.value,
+            frecuencia_dias: Number(recFrecuenciaDias.value) || 15,
+            hora_envio: recHoraEnvio.value || '10:00',
+            auto_borrar: recAutoBorrar.checked,
+            plantilla: recPlantilla.value
+          })
+        });
+        recFormInicializado = false;
+        mostrarAlerta(res.mensaje, 'ok');
+        await cargarEstado();
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    btnRecEnviarAhora.addEventListener('click', async () => {
+      if (!confirm('¿Enviar ahora el recordatorio por WhatsApp a todos los participantes del sorteo actual?')) {
+        return;
+      }
+      try {
+        const res = await apiAdmin('/api/admin/recordatorios/enviar-ahora', { method: 'POST' });
+        envioPrevioEnProgreso = true;
+        mostrarAlerta(res.mensaje, 'ok');
+        await cargarEstadoWhatsApp(false);
+        asegurarPollingWhatsApp(true);
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    // Eventos de Login
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorLogin.classList.add('hidden');
+      const pin = inputPin.value.trim();
+      try {
+        const resp = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          errorLogin.textContent = data.error || 'PIN incorrecto.';
+          errorLogin.classList.remove('hidden');
+          return;
+        }
+        adminPin = pin;
+        sessionStorage.setItem(PIN_KEY, pin);
+        vistaLogin.classList.add('hidden');
+        vistaPanel.classList.remove('hidden');
+        await cargarTodo();
+      } catch (err) {
+        errorLogin.textContent = 'No se pudo conectar con el servidor.';
+        errorLogin.classList.remove('hidden');
+      }
+    });
+
+    // Eventos barra y filtros
+    document.getElementById('btnSalir').addEventListener('click', cerrarSesion);
+    document.getElementById('btnRefrescar').addEventListener('click', cargarTodo);
+    inputBuscar.addEventListener('input', renderizarTabla);
+    filtroFamilia.addEventListener('change', renderizarTabla);
+
+    // Modal Participante (CRUD)
+    function abrirModalParticipante(participante = null) {
+      if (participante) {
+        tituloModalParticipante.textContent = 'Editar Participante';
+        campoId.value = participante.id;
+        campoNombre.value = participante.nombre;
+        campoFamilia.value = participante.familia_id;
+        campoTelefono.value = participante.telefono;
+      } else {
+        tituloModalParticipante.textContent = 'Agregar Participante';
+        campoId.value = '';
+        formParticipante.reset();
+      }
+      modalParticipante.classList.remove('hidden');
+      campoNombre.focus();
+    }
+
+    document.getElementById('btnNuevoParticipante').addEventListener('click', () => abrirModalParticipante());
+    document.getElementById('btnCancelarParticipante').addEventListener('click', () => {
+      modalParticipante.classList.add('hidden');
+    });
+
+    formParticipante.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = campoId.value;
+      const payload = {
+        nombre: campoNombre.value.trim(),
+        familia_id: campoFamilia.value.trim(),
+        telefono: campoTelefono.value.trim()
+      };
+
+      try {
+        if (id) {
+          const res = await apiAdmin(`/api/admin/participantes/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          });
+          mostrarAlerta(
+            res.sorteo_reiniciado
+              ? 'Participante actualizado. Como cambió de familia, se reinició el sorteo activo.'
+              : 'Participante actualizado correctamente.',
+            res.sorteo_reiniciado ? 'warn' : 'ok'
+          );
+        } else {
+          await apiAdmin('/api/admin/participantes', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          mostrarAlerta('Participante agregado correctamente.', 'ok');
+        }
+        modalParticipante.classList.add('hidden');
+        await cargarEstado();
+      } catch (err) {
+        mostrarAlerta(err.message, 'error');
+      }
+    });
+
+    // Acciones en la tabla
+    tablaParticipantes.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-accion]');
+      if (!btn || !estadoActual) return;
+
+      const accion = btn.dataset.accion;
+      if (accion === 'copiar') {
+        const enlace = btn.dataset.enlace;
+        try {
+          await navigator.clipboard.writeText(enlace);
+          mostrarAlerta('Enlace personal copiado al portapapeles.', 'ok');
+        } catch (_) {
+          prompt('Copia este enlace personal:', enlace);
+        }
+        return;
+      }
+
+      const id = btn.dataset.id;
+      const participante = estadoActual.participantes.find((p) => p.id === id);
+      if (!participante) return;
+
+      if (accion === 'enviar_wa_uno') {
+        if (!confirm(`¿Enviar el Amigo Secreto directamente por WhatsApp a ${participante.nombre} (+${participante.telefono})?`)) {
+          return;
+        }
+        try {
+          const res = await apiAdmin('/api/admin/whatsapp/enviar', {
+            method: 'POST',
+            body: JSON.stringify({
+              plantilla: waPlantilla.value,
+              auto_borrar: waCheckAutoBorrar.checked,
+              solo_pendientes: false,
+              participante_ids: [participante.id]
+            })
+          });
+          envioPrevioEnProgreso = true;
+          mostrarAlerta(res.mensaje, 'ok');
+          await cargarEstadoWhatsApp(false);
+          asegurarPollingWhatsApp(true);
+        } catch (err) {
+          mostrarAlerta(err.message, 'error');
+        }
+      } else if (accion === 'editar') {
+        abrirModalParticipante(participante);
+      } else if (accion === 'eliminar') {
+        const aviso = estadoActual.sorteo_realizado
+          ? `¿Eliminar a ${participante.nombre}? Atención: esto reiniciará el sorteo activo.`
+          : `¿Eliminar a ${participante.nombre} de la lista?`;
+        if (!confirm(aviso)) return;
+
+        try {
+          const res = await apiAdmin(`/api/admin/participantes/${encodeURIComponent(id)}`, {
+            method: 'DELETE'
+          });
+          mostrarAlerta(
+            res.sorteo_reiniciado
+              ? `${participante.nombre} eliminado. El sorteo activo fue reiniciado.`
+              : `${participante.nombre} eliminado.`,
+            res.sorteo_reiniciado ? 'warn' : 'ok'
+          );
+          await cargarEstado();
+        } catch (err) {
+          mostrarAlerta(err.message, 'error');
+        }
+      }
+    });
+
+    // Modal Ejecutar Sorteo
+    document.getElementById('btnAbrirModalSorteo').addEventListener('click', () => {
+      if (!estadoActual) return;
+      const hayPrevio = estadoActual.sorteo_realizado;
+      campoAnioSorteo.value = hayPrevio ? Number(estadoActual.anio_actual) + 1 : estadoActual.anio_actual;
+
+      if (hayPrevio) {
+        textoConfirmarSorteo.textContent =
+          `Ya existe un sorteo realizado para ${estadoActual.anio_actual}. ` +
+          `Al ejecutar uno nuevo se generarán nuevas asignaciones secretas para los ${estadoActual.participantes.length} participantes.`;
+        bloqueGuardarHistorial.classList.remove('hidden');
+        checkGuardarHistorial.checked = true;
+      } else {
+        textoConfirmarSorteo.textContent =
+          `Se sortearán ${estadoActual.participantes.length} participantes respetando las familias y los ${estadoActual.historial_anterior_count} pares protegidos del año anterior.`;
+        bloqueGuardarHistorial.classList.add('hidden');
+        checkGuardarHistorial.checked = false;
+      }
+
+      modalSorteo.classList.remove('hidden');
+    });
+
+    document.getElementById('btnCancelarSorteo').addEventListener('click', () => {
+      modalSorteo.classList.add('hidden');
+    });
+
+    document.getElementById('btnConfirmarSorteo').addEventListener('click', async () => {
+      const btn = document.getElementById('btnConfirmarSorteo');
+      btn.disabled = true;
+      btn.textContent = 'Sorteando...';
+
+      try {
+        const res = await apiAdmin('/api/admin/sorteo', {
+          method: 'POST',
+          body: JSON.stringify({
+            anio_actual: Number(campoAnioSorteo.value),
+            guardar_historial_anterior: estadoActual.sorteo_realizado ? checkGuardarHistorial.checked : false
+          })
+        });
+        modalSorteo.classList.add('hidden');
+        mostrarAlerta(res.mensaje, 'ok');
+        await cargarEstado();
+      } catch (err) {
+        modalSorteo.classList.add('hidden');
+        mostrarAlerta(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar y Sortear';
+      }
+    });
+
+    // Auto-ingreso si ya había PIN en sessionStorage
+    if (adminPin) {
+      vistaLogin.classList.add('hidden');
+      vistaPanel.classList.remove('hidden');
+      cargarTodo();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revelar mi Amigo Secreto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.06); }
+      40% { transform: rotate(10deg) scale(1.08); }
+      60% { transform: rotate(-8deg) scale(1.06); }
+      80% { transform: rotate(8deg) scale(1.04); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(16px); }
+      70% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(340px) rotate(540deg); opacity: 0; }
+    }
+    .anim-wiggle {
+      animation: wiggle 0.65s ease-in-out infinite;
+    }
+    .anim-pop {
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: 0;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      pointer-events: none;
+      animation: confettiFall 1.8s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-rose-50 via-amber-50 to-emerald-50 text-slate-800 flex flex-col">
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="relative overflow-hidden w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-rose-100 p-6 sm:p-8 text-center">
+      <!-- Contenedor de confeti -->
+      <div id="confettiContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <!-- Estado: Cargando -->
+      <div id="vistaCargando" class="py-10">
+        <div class="text-4xl mb-3 animate-bounce">🎁</div>
+        <p class="text-slate-600 font-medium">Verificando tu enlace secreto...</p>
+      </div>
+
+      <!-- Estado: Error -->
+      <div id="vistaError" class="hidden py-6 space-y-4">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-rose-100 text-3xl">
+          🔒
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Enlace no válido</h1>
+        <p id="mensajeError" class="text-sm text-slate-600"></p>
+        <a href="/index.html"
+           class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+          Volver al inicio
+        </a>
+      </div>
+
+      <!-- Estado: Listo para revelar -->
+      <div id="vistaLista" class="hidden space-y-5 relative z-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold uppercase tracking-wider">
+          <span id="badgeAnio">Amigo Secreto</span>
+        </div>
+
+        <div>
+          <p class="text-sm text-slate-500">Hola,</p>
+          <h1 id="nombreParticipante" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5"></h1>
+          <p id="familiaParticipante" class="text-xs font-medium text-slate-500 mt-1"></p>
+        </div>
+
+        <div id="cajaRegalo" class="my-4 py-4">
+          <div id="iconoRegalo" class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-br from-rose-500 to-amber-500 text-5xl shadow-lg">
+            🎁
+          </div>
+          <p class="text-sm text-slate-600 mt-4">
+            Asegúrate de que nadie esté mirando tu pantalla antes de abrir tu sobre secreto.
+          </p>
+        </div>
+
+        <button id="btnRevelar" type="button"
+                class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white font-bold text-base shadow-lg shadow-rose-200 transition transform active:scale-95 cursor-pointer">
+          ✨ Revelar mi Amigo Secreto
+        </button>
+
+        <p id="avisoVistoPrevio" class="hidden text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl py-2 px-3">
+          Ya habías consultado este sobre anteriormente. Puedes volver a revelarlo si necesitas recordarlo.
+        </p>
+
+        <!-- Resultado revelado -->
+        <div id="tarjetaResultado" class="hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-6 shadow-xl">
+          <p class="text-xs uppercase tracking-widest text-emerald-100 font-semibold">
+            Te tocó regalarle a
+          </p>
+          <p id="nombreReceptor" class="text-3xl font-black mt-2 tracking-tight"></p>
+          <span id="familiaReceptor"
+                class="inline-block mt-2 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold"></span>
+          <p class="text-xs text-emerald-100 mt-4">
+            🤫 ¡Guarda el secreto hasta el día del intercambio!
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center py-4 text-xs text-slate-500">
+    <a href="/index.html" class="hover:underline">← Volver al inicio</a>
+  </footer>
+
+  <script>
+    const vistaCargando = document.getElementById('vistaCargando');
+    const vistaError = document.getElementById('vistaError');
+    const mensajeError = document.getElementById('mensajeError');
+    const vistaLista = document.getElementById('vistaLista');
+    const badgeAnio = document.getElementById('badgeAnio');
+    const nombreParticipante = document.getElementById('nombreParticipante');
+    const familiaParticipante = document.getElementById('familiaParticipante');
+    const cajaRegalo = document.getElementById('cajaRegalo');
+    const iconoRegalo = document.getElementById('iconoRegalo');
+    const btnRevelar = document.getElementById('btnRevelar');
+    const avisoVistoPrevio = document.getElementById('avisoVistoPrevio');
+    const tarjetaResultado = document.getElementById('tarjetaResultado');
+    const nombreReceptor = document.getElementById('nombreReceptor');
+    const familiaReceptor = document.getElementById('familiaReceptor');
+    const confettiContainer = document.getElementById('confettiContainer');
+
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get('token') || '').trim();
+
+    function mostrarError(texto) {
+      vistaCargando.classList.add('hidden');
+      vistaLista.classList.add('hidden');
+      mensajeError.textContent = texto;
+      vistaError.classList.remove('hidden');
+    }
+
+    function lanzarConfeti() {
+      confettiContainer.innerHTML = '';
+      const colores = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899'];
+      for (let i = 0; i < 36; i++) {
+        const pieza = document.createElement('div');
+        pieza.className = 'confetti-piece';
+        pieza.style.left = `${Math.random() * 100}%`;
+        pieza.style.backgroundColor = colores[i % colores.length];
+        pieza.style.animationDelay = `${Math.random() * 0.4}s`;
+        pieza.style.animationDuration = `${1.3 + Math.random() * 0.9}s`;
+        confettiContainer.appendChild(pieza);
+      }
+    }
+
+    async function iniciar() {
+      if (!token) {
+        mostrarError('No se proporcionó un token en el enlace. Abre el enlace completo que recibiste por WhatsApp.');
+        return;
+      }
+
+      try {
+        const resp = await fetch(`/api/ver/${encodeURIComponent(token)}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          mostrarError(data.error || 'No se pudo validar tu enlace.');
+          return;
+        }
+
+        // Guardar token para acceso rápido en este dispositivo
+        localStorage.setItem('amigo_secreto_ultimo_token', token);
+
+        badgeAnio.textContent = `Amigo Secreto ${data.anio_actual}`;
+        nombreParticipante.textContent = data.participante.nombre;
+        familiaParticipante.textContent = data.participante.familia_id;
+
+        if (data.visto) {
+          avisoVistoPrevio.classList.remove('hidden');
+          btnRevelar.textContent = '🎁 Volver a revelar mi Amigo Secreto';
+        }
+
+        vistaCargando.classList.add('hidden');
+        vistaLista.classList.remove('hidden');
+      } catch (err) {
+        mostrarError('Error de conexión con el servidor local. Verifica que sigues en la misma red Wi-Fi.');
+      }
+    }
+
+    btnRevelar.addEventListener('click', async () => {
+      btnRevelar.disabled = true;
+      btnRevelar.textContent = 'Abriendo sobre secreto...';
+      iconoRegalo.classList.add('anim-wiggle');
+
+      try {
+        // Pequeña pausa dramática para la animación del regalo
+        const [resp] = await Promise.all([
+          fetch(`/api/ver/${encodeURIComponent(token)}/revelar`, { method: 'POST' }),
+          new Promise((resolve) => setTimeout(resolve, 650))
+        ]);
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          iconoRegalo.classList.remove('anim-wiggle');
+          btnRevelar.disabled = false;
+          btnRevelar.textContent = '✨ Revelar mi Amigo Secreto';
+          alert(data.error || 'No se pudo revelar tu Amigo Secreto.');
+          return;
+        }
+
+        iconoRegalo.classList.remove('anim-wiggle');
+        cajaRegalo.classList.add('hidden');
+        btnRevelar.classList.add('hidden');
+        avisoVistoPrevio.classList.add('hidden');
+
+        nombreReceptor.textContent = data.amigo_secreto.nombre;
+        familiaReceptor.textContent = data.amigo_secreto.familia_id;
+        tarjetaResultado.classList.remove('hidden');
+        tarjetaResultado.classList.add('anim-pop');
+        lanzarConfeti();
+      } catch (err) {
+        iconoRegalo.classList.remove('anim-wiggle');
+        btnRevelar.disabled = false;
+        btnRevelar.textContent = '✨ Revelar mi Amigo Secreto';
+        alert('Error de red al intentar revelar tu Amigo Secreto.');
+      }
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>
